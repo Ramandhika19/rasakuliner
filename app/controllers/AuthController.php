@@ -40,7 +40,8 @@ class AuthController extends ControllerBase
                         } catch (Exception $mailError) {
                             error_log('RasaKuliner applicant registration email failed: ' . $mailError->getMessage());
                         }
-                        $adminEmail = isset($this->config->mailer->admin_email) ? trim((string)$this->config->mailer->admin_email) : '';\n                        if ($adminEmail === '' && isset($this->config->mailer->notification_email)) $adminEmail = trim((string)$this->config->mailer->notification_email);
+                        $adminEmail = isset($this->config->mailer->admin_email) ? trim((string)$this->config->mailer->admin_email) : '';
+                        if ($adminEmail === '' && isset($this->config->mailer->notification_email)) $adminEmail = trim((string)$this->config->mailer->notification_email);
                         if ($adminEmail !== '') {
                             try {
                                 // Pastikan tabel token tersedia otomatis pada database lokal.
