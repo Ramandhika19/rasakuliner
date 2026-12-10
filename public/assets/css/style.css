@@ -536,14 +536,8 @@ h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:-.02em;line
 
 
 /* ---------- Cerita & Blog: editorial kuliner ---------- */
-.article-hero{position:relative;overflow:hidden;background:linear-gradient(105deg,rgba(15,55,39,.98) 0%,rgba(23,64,47,.94) 52%,rgba(23,64,47,.55) 100%),url('../img/kuliner/rendang.jpg') center/cover;color:#fff}
-.article-hero::after{content:"";position:absolute;right:-4%;top:-30%;width:48%;height:160%;background:url('../img/kuliner/rendang.jpg') center/cover;border-radius:48% 0 0 48%;opacity:.22;transform:rotate(-8deg);mask-image:linear-gradient(90deg,transparent,#000 35%)}
-.article-hero-inner{position:relative;z-index:1;padding:82px 0 88px}
-.article-hero h1{font-size:clamp(42px,6vw,70px);line-height:1.02;max-width:760px;letter-spacing:-.045em}
-.article-hero p{max-width:590px;color:#dce9df;font-size:16px;line-height:1.8;margin:18px 0 26px}
-.article-search{display:flex;gap:8px;max-width:570px;background:#fff;padding:6px;border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.16)}
-.article-search input{flex:1;min-width:0;border:0;outline:0;padding:0 18px;border-radius:999px;font:500 14px var(--f-body);color:var(--ink)}
-.article-search button{border:0;border-radius:999px;padding:14px 22px;background:var(--kunyit);color:#2b1c00;font:800 13px var(--f-body);cursor:pointer}
+.article-hero{position:relative;overflow:hidden}
+.article-hero .hero-content{position:relative;z-index:1}
 .article-list-section{padding-top:68px}
 .article-result-count{margin:8px 0 0;color:var(--muted);font-size:13px}
 .article-filters{display:flex;gap:9px;flex-wrap:wrap;margin:-8px 0 30px}
@@ -605,11 +599,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:-.02em;line
  .article-note{position:static}
 }
 @media(max-width:620px){
- .article-hero-inner{padding:58px 0 64px}
- .article-hero::after{right:-22%;width:70%;opacity:.12}
- .article-search{border-radius:16px;flex-direction:column;padding:8px}
- .article-search input{min-height:44px}
- .article-search button{min-height:45px}
+
  .article-grid,.related-grid{grid-template-columns:1fr;gap:20px}
  .article-list-section{padding-top:48px}
  .article-invite{align-items:flex-start;flex-direction:column;padding:24px;margin-bottom:55px}
@@ -702,3 +692,6 @@ h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:-.02em;line
 .shopee-rating label:focus-within{outline:2px solid var(--kunyit);outline-offset:4px;border-radius:4px}
 .shopee-rating-label{margin-left:8px;color:var(--kunyit-deep);font-size:13px;font-weight:800}
 @media(max-width:600px){.shopee-rating{gap:5px}.shopee-rating label span{font-size:32px}.shopee-rating-label{width:100%;margin:4px 0 0}}
+
+/* Maps are public; keep the list position when changing culinary pages. */
+#daftar-kuliner{scroll-margin-top:90px}
