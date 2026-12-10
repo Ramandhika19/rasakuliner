@@ -79,7 +79,7 @@ class AdminController extends ControllerBase
                                 $message = $decision === 'approve' ? 'Seller berhasil disetujui dan email pemberitahuan telah dikirim.' : 'Pendaftaran ditolak dan email pemberitahuan telah dikirim.';
                             } catch (Exception $mailError) {
                                 error_log('RasaKuliner seller decision email failed: ' . $mailError->getMessage());
-                                $message = 'Status pendaftaran berhasil diperbarui.';
+                                $message = 'Status pendaftaran berhasil diperbarui, tetapi email ke pendaftar gagal dikirim. Periksa konfigurasi SMTP dan log PHP.';
                             }
                         } catch (\Throwable $e) {
                             $this->db->rollback();
