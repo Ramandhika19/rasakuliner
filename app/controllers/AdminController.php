@@ -294,7 +294,7 @@ class AdminController extends ControllerBase
              LEFT JOIN kuliner k ON k.owner_user_id=u.id
              GROUP BY u.id,u.nama,u.email,sp.nama_usaha,sp.jenis_usaha,sp.nomor_telepon,sp.alamat,sp.verification_status
              ORDER BY sp.created_at DESC",
-            Phalcon\\Db::FETCH_OBJ
+            Phalcon\Db::FETCH_OBJ
         );
         $this->view->title = 'Provider / Pemilik Usaha — RasaKuliner';
     }
@@ -305,12 +305,12 @@ class AdminController extends ControllerBase
         $uid = (int)$this->dispatcher->getParam('id');
         $this->view->provider = $this->db->fetchOne(
             "SELECT u.id AS user_id,u.nama,u.email,sp.* FROM users u JOIN seller_profiles sp ON sp.user_id=u.id WHERE u.id=:id LIMIT 1",
-            Phalcon\\Db::FETCH_OBJ, ['id'=>$uid]
+            Phalcon\Db::FETCH_OBJ, ['id'=>$uid]
         );
         if (!$this->view->provider) return $this->response->redirect('admin/provider');
         $this->view->foods = $this->db->fetchAll(
             "SELECT id,nama,daerah,kategori,status,submitted_at,updated_at FROM kuliner WHERE owner_user_id=:uid ORDER BY updated_at DESC,id DESC",
-            Phalcon\\Db::FETCH_OBJ, ['uid'=>$uid]
+            Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
         );
         $this->view->title = 'Produk Provider — RasaKuliner';
     }
@@ -323,7 +323,7 @@ class AdminController extends ControllerBase
             "SELECT k.*,u.nama AS pemilik,u.email,sp.nama_usaha FROM kuliner k
              LEFT JOIN users u ON u.id=k.owner_user_id
              LEFT JOIN seller_profiles sp ON sp.user_id=k.owner_user_id WHERE k.id=:id LIMIT 1",
-            Phalcon\\Db::FETCH_OBJ, ['id'=>$id]
+            Phalcon\Db::FETCH_OBJ, ['id'=>$id]
         );
         if (!$food) return $this->response->redirect('admin/provider');
         $error = ''; $message = '';
@@ -358,7 +358,7 @@ class AdminController extends ControllerBase
                          WHERE id=:id",
                         $data + ['status_set'=>$status,'status_review'=>$status,'status_time'=>$status,'status_reject'=>$status,'admin'=>(int)$_SESSION['user_id'],'id'=>$id]
                     );
-                    $food = $this->db->fetchOne("SELECT k.*,u.nama AS pemilik,u.email,sp.nama_usaha FROM kuliner k LEFT JOIN users u ON u.id=k.owner_user_id LEFT JOIN seller_profiles sp ON sp.user_id=k.owner_user_id WHERE k.id=:id",Phalcon\\Db::FETCH_OBJ,['id'=>$id]);
+                    $food = $this->db->fetchOne("SELECT k.*,u.nama AS pemilik,u.email,sp.nama_usaha FROM kuliner k LEFT JOIN users u ON u.id=k.owner_user_id LEFT JOIN seller_profiles sp ON sp.user_id=k.owner_user_id WHERE k.id=:id",Phalcon\Db::FETCH_OBJ,['id'=>$id]);
                     $message = 'Perubahan produk berhasil disimpan.';
                 }
             }
