@@ -3,6 +3,7 @@
 <main class="auth-page"><section class="auth-card" style="max-width:1000px;width:100%">
   <span class="eyebrow">Panel Administrator</span>
   <h1>Verifikasi data kuliner Mitra</h1>
+  <p><a class="outline-button" href="{{ url('admin/provider') }}">Kelola Provider / Pemilik Usaha →</a></p>
   <p class="auth-intro">Periksa nama makanan, identitas usaha, alamat, dan titik koordinat sebelum lokasi ditampilkan di peta seluruh Indonesia.</p>
   <p><a class="outline-button" href="{{ url('admin/seller') }}">← Verifikasi Seller</a></p>
   {% if message %}<div class="form-alert" style="background:#eaf8ef;color:#176b36">{{ message|e }}</div>{% endif %}
