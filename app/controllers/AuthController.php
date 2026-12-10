@@ -121,22 +121,37 @@ class AuthController extends ControllerBase
 
     public function loginUserAction()
     {
-        if (!empty($_SESSION['user_id'])) return $this->go($_SESSION['user_role'] === 'admin' ? 'admin/seller' : ($_SESSION['user_role'] === 'seller' ? 'seller' : ''));
-        $error='';
+        if (!empty($_SESSION['user_id'])) return $this->go($_SESSION['user_role'] === 'admin' ? 'admin/provider' : ($_SESSION['user_role'] === 'seller' ? 'seller' : ''));
+        $error = '';
         if ($this->request->isPost()) {
-            $email=strtolower(trim((string)$this->request->getPost('email')));
-            $password=(string)$this->request->getPost('password');
-            $user=$this->db->fetchOne('SELECT id,nama,password_hash,status FROM users WHERE email=:email LIMIT 1', Phalcon\Db::FETCH_ASSOC, ['email'=>$email]);
-            $role=$user ? $this->db->fetchOne("SELECT r.slug FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=:id AND r.slug='user' LIMIT 1", Phalcon\Db::FETCH_ASSOC, ['id'=>$user['id']]) : false;
-            if ($user && $role && $user['status']==='active' && password_verify($password,$user['password_hash'])) {
-                session_regenerate_id(true);
-                $_SESSION['user_id']=(int)$user['id']; $_SESSION['user_name']=$user['nama']; $_SESSION['user_role']='user';
-                $this->db->execute('UPDATE users SET last_login_at=NOW() WHERE id=:id',['id'=>$user['id']]);
-                return $this->go('');
+            $email = strtolower(trim((string)$this->request->getPost('email')));
+            $password = (string)$this->request->getPost('password');
+            $adminEmail = strtolower(trim((string)$this->config->mailer->admin_email));
+            $user = $this->db->fetchOne('SELECT id,nama,email,password_hash,status FROM users WHERE email=:email LIMIT 1', Phalcon\\Db::FETCH_ASSOC, ['email'=>$email]);
+            if ($user && $user['status'] === 'active' && password_verify($password, $user['password_hash'])) {
+                if ($adminEmail !== '' && hash_equals($adminEmail, strtolower(trim((string)$user['email'])))) {
+                    session_regenerate_id(true);
+                    $_SESSION['user_id'] = (int)$user['id'];
+                    $_SESSION['user_name'] = $user['nama'];
+                    $_SESSION['user_role'] = 'admin';
+                    $this->db->execute('UPDATE users SET last_login_at=NOW() WHERE id=:id', ['id'=>$user['id']]);
+                    return $this->go('admin/provider');
+                }
+                $role = $this->db->fetchOne("SELECT r.slug FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=:id AND r.slug='user' LIMIT 1", Phalcon\\Db::FETCH_ASSOC, ['id'=>$user['id']]);
+                if ($role) {
+                    session_regenerate_id(true);
+                    $_SESSION['user_id'] = (int)$user['id'];
+                    $_SESSION['user_name'] = $user['nama'];
+                    $_SESSION['user_role'] = 'user';
+                    $this->db->execute('UPDATE users SET last_login_at=NOW() WHERE id=:id', ['id'=>$user['id']]);
+                    return $this->go('');
+                }
             }
-            $error='Email atau password salah, atau akun ini bukan akun User.';
+            $error = 'Email atau password salah, atau akun tidak aktif.';
         }
-        $this->view->error=$error; $this->view->title='Login User — RasaKuliner'; $this->view->pick('auth/login-user');
+        $this->view->error = $error;
+        $this->view->title = 'Login User — RasaKuliner';
+        $this->view->pick('auth/login-user');
     }
 
     public function loginAction()
