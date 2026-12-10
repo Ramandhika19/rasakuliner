@@ -1,41 +1,69 @@
 <?php
 /**
- * Minimal SMTP client for PHP 7.2+ (Gmail SSL/465).
- * Credentials are read from app/config/config.ini and must never be committed.
+ * SMTP client compatible with PHP 7.2+.
+ * Supports implicit TLS (465) and STARTTLS (587).
+ * SMTP credentials are read from app/config/config.ini and must never be committed.
  */
 class SmtpMailer
 {
     private $config;
-    public function __construct($config) { $this->config = $config; }
+
+    public function __construct($config)
+    {
+        $this->config = $config;
+    }
 
     public function send($to, $subject, $html)
     {
         $cfg = $this->config;
         $host = isset($cfg->host) ? trim((string)$cfg->host) : '';
-        $port = isset($cfg->port) ? (int)$cfg->port : 465;
+        $port = isset($cfg->port) ? (int)$cfg->port : 587;
         $username = isset($cfg->username) ? trim((string)$cfg->username) : '';
         $password = isset($cfg->password) ? preg_replace('/\\s+/', '', (string)$cfg->password) : '';
         $from = isset($cfg->from_email) ? trim((string)$cfg->from_email) : $username;
         $fromName = isset($cfg->from_name) ? trim((string)$cfg->from_name) : 'RasaKuliner';
-        if ($host === '' || $username === '' || $password === '' || $from === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            throw new Exception('Konfigurasi SMTP belum lengkap. Isi bagian [mailer] di app/config/config.ini.');
+
+        if ($host === '' || $username === '' || $password === '' || $from === '') {
+            throw new Exception('Konfigurasi SMTP belum lengkap. Periksa bagian [mailer] pada config.ini.');
+        }
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
+            throw new Exception('Alamat email penerima atau pengirim tidak valid.');
+        }
+        if (!in_array($port, [465, 587], true)) {
+            throw new Exception('Port SMTP harus menggunakan 465 (SSL) atau 587 (STARTTLS).');
+        }
+        if (preg_match('/[\\r\\n]/', $to . $from . $fromName . $subject)) {
+            throw new Exception('Header email mengandung karakter yang tidak valid.');
         }
 
         $remote = ($port === 465 ? 'ssl://' : 'tcp://') . $host . ':' . $port;
-        $socket = @stream_socket_client($remote, $errno, $errstr, 15, STREAM_CLIENT_CONNECT);
-        if (!$socket) throw new Exception('Tidak dapat terhubung ke SMTP Gmail (' . $errno . '): ' . $errstr . '. Periksa koneksi internet, firewall, dan ekstensi OpenSSL PHP.');
-        stream_set_timeout($socket, 15);
+        $context = stream_context_create([
+            'ssl' => [
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+                ' SNI_enabled' => true
+            ]
+        ]);
+        $socket = @stream_socket_client($remote, $errno, $errstr, 20, STREAM_CLIENT_CONNECT, $context);
+        if (!$socket) {
+            throw new Exception('Tidak dapat terhubung ke server SMTP (' . $errno . '): ' . $errstr . '. Periksa koneksi internet, firewall, dan ekstensi OpenSSL PHP.');
+        }
+
+        stream_set_timeout($socket, 20);
 
         try {
             $this->expect($socket, [220]);
             $this->command($socket, 'EHLO localhost', [250]);
-            if ($port !== 465) $this->command($socket, 'STARTTLS', [220]);
-            if ($port !== 465) {
-                if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                    throw new Exception('Koneksi TLS SMTP gagal.');
+
+            if ($port === 587) {
+                $this->command($socket, 'STARTTLS', [220]);
+                $crypto = stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+                if ($crypto !== true) {
+                    throw new Exception('Negosiasi TLS dengan server SMTP gagal. Periksa ekstensi OpenSSL PHP.');
                 }
                 $this->command($socket, 'EHLO localhost', [250]);
             }
+
             $this->command($socket, 'AUTH LOGIN', [334]);
             $this->command($socket, base64_encode($username), [334]);
             $this->command($socket, base64_encode($password), [235]);
@@ -45,6 +73,7 @@ class SmtpMailer
 
             $subjectHeader = '=?UTF-8?B?' . base64_encode($subject) . '?=';
             $headers = [
+                'Date: ' . date('r'),
                 'From: =?UTF-8?B?' . base64_encode($fromName) . '?= <' . $from . '>',
                 'To: <' . $to . '>',
                 'Subject: ' . $subjectHeader,
@@ -52,22 +81,37 @@ class SmtpMailer
                 'Content-Type: text/html; charset=UTF-8',
                 'Content-Transfer-Encoding: base64'
             ];
-            $body = chunk_split(base64_encode($html));
+
+            $body = chunk_split(base64_encode($html), 76, "\r\n");
             $message = implode("\r\n", $headers) . "\r\n\r\n" . $body;
-            $message = preg_replace('/(^|\r\n)\./', '$1..', $message);
-            if (fwrite($socket, $message . "\r\n.\r\n") === false) throw new Exception('Gagal mengirim isi email ke server SMTP.');
+            $message = preg_replace('/(^|\\r\\n)\\./', '$1..', $message);
+            $this->writeAll($socket, $message . "\r\n.\r\n");
             $this->expect($socket, [250]);
             $this->command($socket, 'QUIT', [221]);
         } finally {
             fclose($socket);
         }
+
         return true;
     }
 
     private function command($socket, $command, $expected)
     {
-        fwrite($socket, $command . "\r\n");
+        $this->writeAll($socket, $command . "\r\n");
         $this->expect($socket, $expected);
+    }
+
+    private function writeAll($socket, $data)
+    {
+        $length = strlen($data);
+        $written = 0;
+        while ($written < $length) {
+            $result = fwrite($socket, substr($data, $written));
+            if ($result === false || $result === 0) {
+                throw new Exception('Koneksi SMTP terputus saat mengirim data.');
+            }
+            $written += $result;
+        }
     }
 
     private function expect($socket, $expected)
@@ -75,13 +119,21 @@ class SmtpMailer
         $response = '';
         do {
             $line = fgets($socket, 515);
-            if ($line === false) throw new Exception('SMTP tidak memberikan respons.');
+            if ($line === false) {
+                $meta = stream_get_meta_data($socket);
+                if (!empty($meta['timed_out'])) {
+                    throw new Exception('Server SMTP tidak merespons tepat waktu.');
+                }
+                throw new Exception('Koneksi SMTP terputus sebelum server memberikan respons.');
+            }
             $response .= $line;
         } while (isset($line[3]) && $line[3] === '-');
+
         $code = (int)substr($response, 0, 3);
         if (!in_array($code, $expected, true)) {
-            throw new Exception('SMTP error (' . $code . '): ' . trim($response));
+            throw new Exception('Server SMTP menolak perintah (' . $code . '): ' . trim($response));
         }
+
         return $response;
     }
 }
