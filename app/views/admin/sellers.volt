@@ -3,6 +3,7 @@
 <main class="auth-page"><section class="auth-card" style="max-width:980px;width:100%">
   <span class="eyebrow">Panel Administrator</span>
   <h1>Verifikasi pendaftaran Seller</h1>
+  <p><a class="outline-button" href="{{ url('admin/provider') }}">Kelola Provider / Pemilik Usaha →</a></p>
   <p class="auth-intro">Periksa data usaha sebelum memberikan akses Seller. Keputusan akan dikirimkan ke email pendaftar.</p>
   <p><a class="outline-button" href="{{ url('admin/kuliner') }}">Verifikasi pengajuan kuliner Mitra →</a></p>
   {% if message %}<div class="form-alert" style="background:#eaf8ef;color:#176b36">{{ message|e }}</div>{% endif %}
