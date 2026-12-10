@@ -78,7 +78,8 @@ class AdminController extends ControllerBase
                                 $this->notifySeller($profile['email'], $profile['nama'], $newStatus, $reason);
                                 $message = $decision === 'approve' ? 'Seller berhasil disetujui dan email pemberitahuan telah dikirim.' : 'Pendaftaran ditolak dan email pemberitahuan telah dikirim.';
                             } catch (Exception $mailError) {
-                                error_log('RasaKuliner seller decision email failed: ' . $mailError->getMessage());\n                                $message = 'Status pendaftaran berhasil diperbarui.';
+                                error_log('RasaKuliner seller decision email failed: ' . $mailError->getMessage());
+                                $message = 'Status pendaftaran berhasil diperbarui.';
                             }
                         } catch (\Throwable $e) {
                             $this->db->rollback();
@@ -262,7 +263,8 @@ class AdminController extends ControllerBase
                             ? 'Seller berhasil diterima. Akses Seller sudah aktif dan email keputusan telah dikirim ke pendaftar.'
                             : 'Pendaftaran Seller ditolak dan email keputusan telah dikirim ke pendaftar.';
                     } catch (Exception $mailError) {
-                        error_log('RasaKuliner email decision notification failed: ' . $mailError->getMessage());\n                        $message = 'Status pendaftaran berhasil diperbarui.';
+                        error_log('RasaKuliner email decision notification failed: ' . $mailError->getMessage());
+                        $message = 'Status pendaftaran berhasil diperbarui.';
                     }
                     $action = null;
                 } catch (\Throwable $e) {
