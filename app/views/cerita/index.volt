@@ -1,13 +1,14 @@
 {% extends 'layouts/main.volt' %}
 {% block content %}
 <main class="article-page">
-  <section class="article-hero">
-    <div class="container article-hero-inner">
+  <section class="hero article-hero">
+    <div class="hero-shade"></div>
+    <div class="hero-content">
       <span class="eyebrow light">Jurnal rasa Nusantara</span>
       <h1>Cerita yang hidup<br>di setiap hidangan.</h1>
       <p>Kenali asal-usul makanan, tradisi keluarga, bahan lokal, dan kisah di balik kekayaan kuliner Indonesia.</p>
-      <form class="article-search" action="{{ url('cerita') }}" method="get">
-        <input type="search" name="q" value="{{ search|e }}" placeholder="Cari rendang, tradisi, daerah..." aria-label="Cari artikel">
+      <form class="hero-search" action="{{ url('cerita') }}" method="get">
+        <span>⌕</span><input type="search" name="q" value="{{ search|e }}" placeholder="Cari rendang, tradisi, daerah..." aria-label="Cari artikel">
         <button type="submit">Cari Artikel</button>
       </form>
     </div>
