@@ -40,7 +40,7 @@ class AuthController extends ControllerBase
                         } catch (Exception $mailError) {
                             $mailErrors[] = 'Email konfirmasi ke pendaftar gagal: ' . $mailError->getMessage();
                         }
-                        $adminEmail = isset($this->config->mailer->admin_email) ? trim((string)$this->config->mailer->admin_email) : '';
+                        $adminEmail = isset($this->config->mailer->notification_email) ? trim((string)$this->config->mailer->notification_email) : '';
                         if ($adminEmail !== '') {
                             try {
                                 // Pastikan tabel token tersedia otomatis pada database lokal.
