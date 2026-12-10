@@ -352,11 +352,11 @@ class AdminController extends ControllerBase
                 else {
                     $this->db->execute(
                         "UPDATE kuliner SET nama=:nama,daerah=:daerah,kategori=:kategori,deskripsi=:deskripsi,lokasi_alamat=:lokasi_alamat,
-                         latitude=:latitude,longitude=:longitude,status=:status,reviewed_by=CASE WHEN :status='pending' THEN NULL ELSE :admin END,
-                         reviewed_at=CASE WHEN :status='pending' THEN NULL ELSE NOW() END,
-                         rejection_reason=CASE WHEN :status='rejected' THEN rejection_reason ELSE NULL END
+                         latitude=:latitude,longitude=:longitude,status=:status_set,reviewed_by=CASE WHEN :status_review='pending' THEN NULL ELSE :admin END,
+                         reviewed_at=CASE WHEN :status_time='pending' THEN NULL ELSE NOW() END,
+                         rejection_reason=CASE WHEN :status_reject='rejected' THEN rejection_reason ELSE NULL END
                          WHERE id=:id",
-                        $data + ['status'=>$status,'admin'=>(int)$_SESSION['user_id'],'id'=>$id]
+                        $data + ['status_set'=>$status,'status_review'=>$status,'status_time'=>$status,'status_reject'=>$status,'admin'=>(int)$_SESSION['user_id'],'id'=>$id]
                     );
                     $food = $this->db->fetchOne("SELECT k.*,u.nama AS pemilik,u.email,sp.nama_usaha FROM kuliner k LEFT JOIN users u ON u.id=k.owner_user_id LEFT JOIN seller_profiles sp ON sp.user_id=k.owner_user_id WHERE k.id=:id",Phalcon\\Db::FETCH_OBJ,['id'=>$id]);
                     $message = 'Perubahan produk berhasil disimpan.';
