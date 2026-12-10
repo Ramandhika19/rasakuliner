@@ -127,7 +127,7 @@ class AuthController extends ControllerBase
             $email = strtolower(trim((string)$this->request->getPost('email')));
             $password = (string)$this->request->getPost('password');
             $adminEmail = strtolower(trim((string)$this->config->mailer->admin_email));
-            $user = $this->db->fetchOne('SELECT id,nama,email,password_hash,status FROM users WHERE email=:email LIMIT 1', Phalcon\\Db::FETCH_ASSOC, ['email'=>$email]);
+            $user = $this->db->fetchOne('SELECT id,nama,email,password_hash,status FROM users WHERE email=:email LIMIT 1', Phalcon\Db::FETCH_ASSOC, ['email'=>$email]);
             if ($user && $user['status'] === 'active' && password_verify($password, $user['password_hash'])) {
                 if ($adminEmail !== '' && hash_equals($adminEmail, strtolower(trim((string)$user['email'])))) {
                     session_regenerate_id(true);
@@ -137,7 +137,7 @@ class AuthController extends ControllerBase
                     $this->db->execute('UPDATE users SET last_login_at=NOW() WHERE id=:id', ['id'=>$user['id']]);
                     return $this->go('admin/provider');
                 }
-                $role = $this->db->fetchOne("SELECT r.slug FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=:id AND r.slug='user' LIMIT 1", Phalcon\\Db::FETCH_ASSOC, ['id'=>$user['id']]);
+                $role = $this->db->fetchOne("SELECT r.slug FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=:id AND r.slug='user' LIMIT 1", Phalcon\Db::FETCH_ASSOC, ['id'=>$user['id']]);
                 if ($role) {
                     session_regenerate_id(true);
                     $_SESSION['user_id'] = (int)$user['id'];
