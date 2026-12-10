@@ -41,7 +41,7 @@ class KulinerController extends ControllerBase
             $params['halaman'] = $page;
         }
 
-        return $this->url->get('kuliner') . ($params ? '?' . http_build_query($params) : '');
+        return $this->url->get('kuliner') . ($params ? '?' . http_build_query($params) : '') . '#daftar-kuliner';
     }
 
     private function pageLinks($region, $search, $page, $pages)
