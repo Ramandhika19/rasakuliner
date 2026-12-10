@@ -4,14 +4,14 @@ class AdminController extends ControllerBase
     private function requireAdmin()
     {
         if (empty($_SESSION['user_id']) || empty($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
-            $this->response->redirect('login-seller')->send();
+            $this->response->redirect('login-user')->send();
             return false;
         }
         $ownerEmail = strtolower(trim((string)$this->config->mailer->admin_email));
         $admin = $this->db->fetchOne('SELECT email FROM users WHERE id=:id LIMIT 1', Phalcon\Db::FETCH_ASSOC, ['id'=>(int)$_SESSION['user_id']]);
         if ($ownerEmail === '' || !$admin || strtolower(trim((string)$admin['email'])) !== $ownerEmail) {
             unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_role']);
-            $this->response->redirect('login-seller')->send();
+            $this->response->redirect('login-user')->send();
             return false;
         }
         return true;
@@ -23,7 +23,7 @@ class AdminController extends ControllerBase
         $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
         if ($status === 'verified') {
             $subject = 'Pendaftaran Seller RasaKuliner disetujui';
-            $message = '<div style="background:#e2ede5;border-radius:12px;padding:18px;margin:20px 0;color:#17402f"><div style="font-size:12px;font-weight:bold;color:#215f46">STATUS PENDAFTARAN</div><div style="font-size:22px;font-weight:bold;margin-top:6px">✓ Seller disetujui</div></div><p style="font-size:14px;line-height:1.7;color:#5b6b62">Selamat, pendaftaran usaha Anda telah disetujui. Akses Seller RasaKuliner sekarang sudah aktif.</p><p style="margin:24px 0"><a href="' . htmlspecialchars(rtrim((string)$this->config->mailer->app_url, '/') . '/login-seller', ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;padding:14px 22px;background:#17402f;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold">MASUK KE RASAKULINER →</a></p>';
+            $message = '<div style="background:#e2ede5;border-radius:12px;padding:18px;margin:20px 0;color:#17402f"><div style="font-size:12px;font-weight:bold;color:#215f46">STATUS PENDAFTARAN</div><div style="font-size:22px;font-weight:bold;margin-top:6px">✓ Seller disetujui</div></div><p style="font-size:14px;line-height:1.7;color:#5b6b62">Selamat, pendaftaran usaha Anda telah disetujui. Akses Seller RasaKuliner sekarang sudah aktif.</p><p style="margin:24px 0"><a href="' . htmlspecialchars(rtrim((string)$this->config->mailer->app_url, '/') . '/login-user', ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;padding:14px 22px;background:#17402f;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold">MASUK KE RASAKULINER →</a></p>';
         } else {
             $subject = 'Pembaruan pendaftaran Seller RasaKuliner';
             $safeReason = htmlspecialchars($reason, ENT_QUOTES, 'UTF-8');
