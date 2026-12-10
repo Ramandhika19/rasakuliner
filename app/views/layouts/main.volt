@@ -23,7 +23,7 @@
   {% elseif isUser %}
   <div class="seller-user-menu"><a class="seller-user-trigger" href="{{ url('') }}"><span class="seller-user-avatar">{{ headerUserName|slice(0,1)|upper }}</span><span>{{ headerUserName|e }}</span><span>⌄</span></a><div class="seller-user-dropdown"><a href="{{ url('logout') }}">Keluar</a></div></div>
   {% elseif isAdmin %}
-  <a class="login-link" href="{{ url('admin/seller') }}">Panel Admin <span>↗</span></a>
+  <a class="login-link" href="{{ url('admin/provider') }}">Panel Admin <span>↗</span></a>
   <a class="login-link" href="{{ url('logout') }}">Keluar</a>
   {% else %}
   <a class="login-link" href="{{ url('login-user') }}">Login User <span>↗</span></a>

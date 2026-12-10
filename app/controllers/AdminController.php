@@ -4,14 +4,14 @@ class AdminController extends ControllerBase
     private function requireAdmin()
     {
         if (empty($_SESSION['user_id']) || empty($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
-            $this->response->redirect('login-seller')->send();
+            $this->response->redirect('login-user')->send();
             return false;
         }
         $ownerEmail = strtolower(trim((string)$this->config->mailer->admin_email));
         $admin = $this->db->fetchOne('SELECT email FROM users WHERE id=:id LIMIT 1', Phalcon\Db::FETCH_ASSOC, ['id'=>(int)$_SESSION['user_id']]);
         if ($ownerEmail === '' || !$admin || strtolower(trim((string)$admin['email'])) !== $ownerEmail) {
             unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_role']);
-            $this->response->redirect('login-seller')->send();
+            $this->response->redirect('login-user')->send();
             return false;
         }
         return true;
@@ -23,7 +23,7 @@ class AdminController extends ControllerBase
         $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
         if ($status === 'verified') {
             $subject = 'Pendaftaran Seller RasaKuliner disetujui';
-            $message = '<div style="background:#e2ede5;border-radius:12px;padding:18px;margin:20px 0;color:#17402f"><div style="font-size:12px;font-weight:bold;color:#215f46">STATUS PENDAFTARAN</div><div style="font-size:22px;font-weight:bold;margin-top:6px">✓ Seller disetujui</div></div><p style="font-size:14px;line-height:1.7;color:#5b6b62">Selamat, pendaftaran usaha Anda telah disetujui. Akses Seller RasaKuliner sekarang sudah aktif.</p><p style="margin:24px 0"><a href="' . htmlspecialchars(rtrim((string)$this->config->mailer->app_url, '/') . '/login-seller', ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;padding:14px 22px;background:#17402f;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold">MASUK KE RASAKULINER →</a></p>';
+            $message = '<div style="background:#e2ede5;border-radius:12px;padding:18px;margin:20px 0;color:#17402f"><div style="font-size:12px;font-weight:bold;color:#215f46">STATUS PENDAFTARAN</div><div style="font-size:22px;font-weight:bold;margin-top:6px">✓ Seller disetujui</div></div><p style="font-size:14px;line-height:1.7;color:#5b6b62">Selamat, pendaftaran usaha Anda telah disetujui. Akses Seller RasaKuliner sekarang sudah aktif.</p><p style="margin:24px 0"><a href="' . htmlspecialchars(rtrim((string)$this->config->mailer->app_url, '/') . '/login-user', ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;padding:14px 22px;background:#17402f;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold">MASUK KE RASAKULINER →</a></p>';
         } else {
             $subject = 'Pembaruan pendaftaran Seller RasaKuliner';
             $safeReason = htmlspecialchars($reason, ENT_QUOTES, 'UTF-8');
@@ -279,6 +279,94 @@ class AdminController extends ControllerBase
         $this->view->error = $error;
         $this->view->title = 'Konfirmasi Seller — RasaKuliner';
         $this->view->pick('admin/email-decision');
+    }
+
+
+    public function providersAction()
+    {
+        if (!$this->requireAdmin()) return;
+        $this->view->providers = $this->db->fetchAll(
+            "SELECT u.id AS user_id,u.nama,u.email,sp.nama_usaha,sp.jenis_usaha,sp.nomor_telepon,sp.alamat,sp.verification_status,
+                    COUNT(k.id) AS total_produk,
+                    SUM(CASE WHEN k.status='pending' THEN 1 ELSE 0 END) AS produk_pending,
+                    SUM(CASE WHEN k.status='approved' THEN 1 ELSE 0 END) AS produk_aktif
+             FROM seller_profiles sp JOIN users u ON u.id=sp.user_id
+             LEFT JOIN kuliner k ON k.owner_user_id=u.id
+             GROUP BY u.id,u.nama,u.email,sp.nama_usaha,sp.jenis_usaha,sp.nomor_telepon,sp.alamat,sp.verification_status
+             ORDER BY sp.created_at DESC",
+            Phalcon\\Db::FETCH_OBJ
+        );
+        $this->view->title = 'Provider / Pemilik Usaha — RasaKuliner';
+    }
+
+    public function providerProductsAction()
+    {
+        if (!$this->requireAdmin()) return;
+        $uid = (int)$this->dispatcher->getParam('id');
+        $this->view->provider = $this->db->fetchOne(
+            "SELECT u.id AS user_id,u.nama,u.email,sp.* FROM users u JOIN seller_profiles sp ON sp.user_id=u.id WHERE u.id=:id LIMIT 1",
+            Phalcon\\Db::FETCH_OBJ, ['id'=>$uid]
+        );
+        if (!$this->view->provider) return $this->response->redirect('admin/provider');
+        $this->view->foods = $this->db->fetchAll(
+            "SELECT id,nama,daerah,kategori,status,submitted_at,updated_at FROM kuliner WHERE owner_user_id=:uid ORDER BY updated_at DESC,id DESC",
+            Phalcon\\Db::FETCH_OBJ, ['uid'=>$uid]
+        );
+        $this->view->title = 'Produk Provider — RasaKuliner';
+    }
+
+    public function editFoodAction()
+    {
+        if (!$this->requireAdmin()) return;
+        $id = (int)$this->dispatcher->getParam('id');
+        $food = $this->db->fetchOne(
+            "SELECT k.*,u.nama AS pemilik,u.email,sp.nama_usaha FROM kuliner k
+             LEFT JOIN users u ON u.id=k.owner_user_id
+             LEFT JOIN seller_profiles sp ON sp.user_id=k.owner_user_id WHERE k.id=:id LIMIT 1",
+            Phalcon\\Db::FETCH_OBJ, ['id'=>$id]
+        );
+        if (!$food) return $this->response->redirect('admin/provider');
+        $error = ''; $message = '';
+        if (empty($_SESSION['csrf_admin'])) $_SESSION['csrf_admin'] = bin2hex(random_bytes(32));
+        if ($this->request->isPost()) {
+            $token = (string)$this->request->getPost('csrf_token');
+            $status = (string)$this->request->getPost('status');
+            $data = [
+                'nama'=>trim((string)$this->request->getPost('nama')),
+                'daerah'=>trim((string)$this->request->getPost('daerah')),
+                'kategori'=>trim((string)$this->request->getPost('kategori')),
+                'deskripsi'=>trim((string)$this->request->getPost('deskripsi')),
+                'lokasi_alamat'=>trim((string)$this->request->getPost('lokasi_alamat')),
+                'latitude'=>trim((string)$this->request->getPost('latitude')),
+                'longitude'=>trim((string)$this->request->getPost('longitude'))
+            ];
+            if (!hash_equals($_SESSION['csrf_admin'], $token)) $error = 'Sesi form tidak valid. Muat ulang halaman.';
+            elseif ($data['nama']==='' || $data['daerah']==='' || $data['kategori']==='' || $data['deskripsi']==='') $error = 'Nama, daerah, kategori, dan deskripsi wajib diisi.';
+            elseif (!in_array($status, ['pending','approved','rejected'], true)) $error = 'Status produk tidak valid.';
+            elseif (($data['latitude']==='') !== ($data['longitude']==='')) $error = 'Latitude dan longitude harus diisi berpasangan.';
+            elseif ($data['latitude']!=='' && (!is_numeric($data['latitude']) || !is_numeric($data['longitude']) || abs((float)$data['latitude'])>90 || abs((float)$data['longitude'])>180)) $error = 'Koordinat tidak valid.';
+            else {
+                $data['latitude'] = $data['latitude']==='' ? null : $data['latitude'];
+                $data['longitude'] = $data['longitude']==='' ? null : $data['longitude'];
+                if ($status==='approved' && ($data['lokasi_alamat']==='' || $data['latitude']===null || $data['longitude']===null)) $error = 'Produk hanya bisa diaktifkan jika alamat dan koordinat sudah lengkap.';
+                else {
+                    $this->db->execute(
+                        "UPDATE kuliner SET nama=:nama,daerah=:daerah,kategori=:kategori,deskripsi=:deskripsi,lokasi_alamat=:lokasi_alamat,
+                         latitude=:latitude,longitude=:longitude,status=:status_set,reviewed_by=CASE WHEN :status_review='pending' THEN NULL ELSE :admin END,
+                         reviewed_at=CASE WHEN :status_time='pending' THEN NULL ELSE NOW() END,
+                         rejection_reason=CASE WHEN :status_reject='rejected' THEN rejection_reason ELSE NULL END
+                         WHERE id=:id",
+                        $data + ['status_set'=>$status,'status_review'=>$status,'status_time'=>$status,'status_reject'=>$status,'admin'=>(int)$_SESSION['user_id'],'id'=>$id]
+                    );
+                    $food = $this->db->fetchOne("SELECT k.*,u.nama AS pemilik,u.email,sp.nama_usaha FROM kuliner k LEFT JOIN users u ON u.id=k.owner_user_id LEFT JOIN seller_profiles sp ON sp.user_id=k.owner_user_id WHERE k.id=:id",Phalcon\\Db::FETCH_OBJ,['id'=>$id]);
+                    $message = 'Perubahan produk berhasil disimpan.';
+                }
+            }
+        }
+        $this->view->food = $food; $this->view->error = $error; $this->view->message = $message;
+        $this->view->csrfToken = $_SESSION['csrf_admin'];
+        $this->view->title = 'Edit Produk — RasaKuliner';
+        $this->view->pick('admin/edit-food');
     }
 
 }
