@@ -41,7 +41,7 @@ class SmtpMailer
             'ssl' => [
                 'verify_peer' => true,
                 'verify_peer_name' => true,
-                ' SNI_enabled' => true
+                'SNI_enabled' => true
             ]
         ]);
         $socket = @stream_socket_client($remote, $errno, $errstr, 20, STREAM_CLIENT_CONNECT, $context);
