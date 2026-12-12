@@ -117,10 +117,10 @@ class KulinerController extends ControllerBase
         $this->view->reviewSuccess = isset($_SESSION['review_success']) ? $_SESSION['review_success'] : '';
         unset($_SESSION['review_error'], $_SESSION['review_success']);
         $this->view->isUser = !empty($_SESSION['user_role']) && $_SESSION['user_role'] === 'user';
-        $this->view->activePromos = $this->db->fetchAll("SELECT id,title,discount_type,discount_value,ends_at,quota,(SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AS issued_count FROM promo_vouchers p WHERE p.kuliner_id=:id AND p.status='approved' AND p.starts_at<=NOW() AND p.ends_at>=NOW() AND p.quota>(SELECT COUNT(*) FROM issued_vouchers v2 WHERE v2.promo_id=p.id) ORDER BY p.created_at ASC",Phalcon\\Db::FETCH_OBJ,['id'=>$id]);
+        $this->view->activePromos = $this->db->fetchAll("SELECT id,title,discount_type,discount_value,ends_at,quota,(SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AS issued_count FROM promo_vouchers p WHERE p.kuliner_id=:id AND p.status='approved' AND p.starts_at<=NOW() AND p.ends_at>=NOW() AND p.quota>(SELECT COUNT(*) FROM issued_vouchers v2 WHERE v2.promo_id=p.id) ORDER BY p.created_at ASC",Phalcon\Db::FETCH_OBJ,['id'=>$id]);
         $this->view->myVouchers = [];
         if (!empty($_SESSION['user_id']) && !empty($_SESSION['user_role']) && $_SESSION['user_role']==='user') {
-            $this->view->myVouchers = $this->db->fetchAll("SELECT v.code,v.status,v.expires_at,p.title,p.discount_type,p.discount_value FROM issued_vouchers v JOIN promo_vouchers p ON p.id=v.promo_id WHERE v.kuliner_id=:kid AND v.user_id=:uid ORDER BY v.issued_at DESC",Phalcon\\Db::FETCH_OBJ,['kid'=>$id,'uid'=>(int)$_SESSION['user_id']]);
+            $this->view->myVouchers = $this->db->fetchAll("SELECT v.code,v.status,v.expires_at,p.title,p.discount_type,p.discount_value FROM issued_vouchers v JOIN promo_vouchers p ON p.id=v.promo_id WHERE v.kuliner_id=:kid AND v.user_id=:uid ORDER BY v.issued_at DESC",Phalcon\Db::FETCH_OBJ,['kid'=>$id,'uid'=>(int)$_SESSION['user_id']]);
         }
         $mapItems = [];
         if ($latDatabase !== null && $lngDatabase !== null && is_numeric($latDatabase) && is_numeric($lngDatabase)
