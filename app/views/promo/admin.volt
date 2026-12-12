@@ -8,7 +8,7 @@
   <div><strong>{{ p.title|e }}</strong><span class="tag">{{ p.status|capitalize }}</span></div>
   <p><b>Seller:</b> {{ p.nama_usaha|e }} · {{ p.seller_name|e }} ({{ p.email|e }})</p>
   <p><b>Produk:</b> {{ p.product_name|e }}</p>
-  <p><b>Diskon:</b> {% if p.discount_type=='percent' %}{{ p.discount_value }}%{% else %}Rp {{ p.discount_value, 0, ',', '.') }}{% endif %} · <b>Kuota:</b> {{ p.quota }} · <b>Sudah diterbitkan:</b> {{ p.issued_count }}</p>
+  <p><b>Diskon:</b> {% if p.discount_type=='percent' %}{{ p.discount_value }}%{% else %}Rp {{ number_format(p.discount_value, 0, ',', '.') }}{% endif %} · <b>Kuota:</b> {{ p.quota }} · <b>Sudah diterbitkan:</b> {{ p.issued_count }}</p>
   <p><b>Periode:</b> {{ p.starts_at|e }} sampai {{ p.ends_at|e }}</p>
   {% if p.admin_note %}<p><b>Catatan:</b> {{ p.admin_note|e }}</p>{% endif %}
   {% if p.status=='pending' %}
