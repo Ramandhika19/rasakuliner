@@ -12,7 +12,7 @@
 
 ## Verifikasi Seller langsung dari email admin
 
-Email ke `caesarramandhika@gmail.com` menyertakan tombol **TERIMA SELLER** dan **TOLAK SELLER**. Tautan membuka halaman konfirmasi; status database baru berubah setelah keputusan dikonfirmasi. Token berlaku 48 jam dan hanya dapat digunakan satu kali. Setelah keputusan, email hasil diterima/ditolak dikirim ke alamat pendaftar.
+Email ke `rasanasional3d4@gmail.com` menyertakan tombol **TERIMA SELLER** dan **TOLAK SELLER**. Tautan membuka halaman konfirmasi; status database baru berubah setelah keputusan dikonfirmasi. Token berlaku 48 jam dan hanya dapat digunakan satu kali. Setelah keputusan, email hasil diterima/ditolak dikirim ke alamat pendaftar.
 
 Sebelum memakai fitur ini pada database yang sudah ada, import file `database/migrations/20261108_seller_email_actions.sql` melalui phpMyAdmin. File tersebut membuat tabel token keputusan email.
 
@@ -31,7 +31,7 @@ Alur pendaftaran:
 Aplikasi menggunakan Gmail SMTP melalui SSL:
 - `host = smtp.gmail.com`
 - `port = 465`
-- `username = alamat Gmail pengirim` (contoh: `caesarramandhika@gmail.com`)
+- `username = alamat Gmail pengirim` (contoh: `rasanasional3d4@gmail.com`)
 - `password = Google App Password 16 karakter` (bukan password login Gmail).
 - `from_email = alamat Gmail pengirim yang sama dengan username`
 - `from_name = RasaKuliner`
@@ -40,17 +40,17 @@ Aplikasi menggunakan Gmail SMTP melalui SSL:
 
 Password dibaca dari environment variable `RASAKULINER_SMTP_PASSWORD`; jika tidak tersedia, aplikasi memakai nilai `password` pada `app/config/config.ini`. Jangan unggah App Password ke GitHub. Aktifkan 2-Step Verification pada akun Google, lalu buat App Password dari pengaturan keamanan akun Google. Jika menu App Password tidak tersedia, periksa kebijakan akun Google/Workspace.
 
-Gmail pengirim pada contoh konfigurasi adalah `caesarramandhika@gmail.com`; notifikasi admin tetap dikirim ke `rasanasional3d4@gmail.com`. Pastikan akun Gmail pengirim dapat mengirim email dan App Password benar. Periksa log error PHP/Apache jika pengiriman gagal.
+Gmail pengirim dan penerima notifikasi admin pada konfigurasi saat ini adalah `rasanasional3d4@gmail.com`. Pastikan akun Gmail pengirim dapat mengirim email dan App Password benar. Periksa log error PHP/Apache jika pengiriman gagal.
 
 ### Menyiapkan akun admin
-Hanya akun dengan email `caesarramandhika@gmail.com` yang dapat membuka panel verifikasi dan memproses pendaftaran Seller. Buat akun admin satu kali dengan email tersebut melalui phpMyAdmin/SQL. Buat hash password dari terminal PHP terlebih dahulu:
+Hanya akun dengan email `rasanasional3d4@gmail.com` yang dapat membuka panel verifikasi dan memproses pendaftaran Seller. Buat akun admin satu kali dengan email tersebut melalui phpMyAdmin/SQL. Buat hash password dari terminal PHP terlebih dahulu:
 ```bash
 php -r "echo password_hash('GANTI_PASSWORD_KUAT', PASSWORD_DEFAULT), PHP_EOL;"
 ```
 Salin hasil hash, lalu jalankan SQL berikut dan ganti nama, email, serta hash password:
 ```sql
 INSERT INTO users (nama, email, password_hash, status)
-VALUES ('Administrator', 'caesarramandhika@gmail.com', 'TEMPEL_HASH_DI_SINI', 'active');
+VALUES ('Administrator', 'rasanasional3d4@gmail.com', 'TEMPEL_HASH_DI_SINI', 'active');
 
 SET @admin_id = LAST_INSERT_ID();
 INSERT INTO user_roles (user_id, role_id)
