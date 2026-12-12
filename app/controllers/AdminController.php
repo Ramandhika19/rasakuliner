@@ -77,9 +77,9 @@ class AdminController extends ControllerBase
                             try {
                                 $this->notifySeller($profile['email'], $profile['nama'], $newStatus, $reason);
                                 $message = $decision === 'approve' ? 'Seller berhasil disetujui dan email pemberitahuan telah dikirim.' : 'Pendaftaran ditolak dan email pemberitahuan telah dikirim.';
-                            } catch (Exception $mailError) {
-                                error_log('RasaKuliner seller decision email failed: ' . $mailError->getMessage());
-                                $message = 'Status pendaftaran berhasil diperbarui, tetapi email ke pendaftar gagal dikirim. Periksa konfigurasi SMTP dan log PHP.';
+                            } catch (\Throwable $mailError) {
+                                error_log('RasaKuliner seller decision email failed: ' . get_class($mailError) . ': ' . $mailError->getMessage());
+                                $message = 'Status Seller berhasil diperbarui, tetapi email gagal dikirim. Detail penyebab tercatat di log error PHP (RasaKuliner seller decision email failed). Periksa SMTP host, port, username, SMTP key, dan alamat sender yang sudah diverifikasi di Brevo.';
                             }
                         } catch (\Throwable $e) {
                             $this->db->rollback();
@@ -262,9 +262,9 @@ class AdminController extends ControllerBase
                         $message = $decision === 'approve'
                             ? 'Seller berhasil diterima. Akses Seller sudah aktif dan email keputusan telah dikirim ke pendaftar.'
                             : 'Pendaftaran Seller ditolak dan email keputusan telah dikirim ke pendaftar.';
-                    } catch (Exception $mailError) {
-                        error_log('RasaKuliner email decision notification failed: ' . $mailError->getMessage());
-                        $message = 'Status pendaftaran berhasil diperbarui.';
+                    } catch (\Throwable $mailError) {
+                        error_log('RasaKuliner email decision notification failed: ' . get_class($mailError) . ': ' . $mailError->getMessage());
+                        $message = 'Status Seller berhasil diperbarui, tetapi email keputusan gagal dikirim. Periksa log error PHP untuk detail SMTP.';
                     }
                     $action = null;
                 } catch (\Throwable $e) {
