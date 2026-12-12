@@ -21,7 +21,7 @@ class ReviewController extends ControllerBase
             try {
                 $this->db->execute('INSERT INTO reviews (kuliner_id,user_id,nama_pengunjung,rating,komentar) VALUES (:kid,:uid,:nama,:rating,:komentar)',['kid'=>$id,'uid'=>$uid,'nama'=>$_SESSION['user_name'],'rating'=>$rating,'komentar'=>$comment]);
                 $reviewId=(int)$this->db->lastInsertId();
-                $promo=$this->db->fetchOne("SELECT p.* FROM promo_vouchers p WHERE p.kuliner_id=:kid AND p.status='approved' AND p.starts_at<=NOW() AND p.ends_at>=NOW() AND p.quota>(SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AND NOT EXISTS (SELECT 1 FROM issued_vouchers v2 WHERE v2.promo_id=p.id AND v2.user_id=:uid) ORDER BY p.created_at ASC LIMIT 1",Phalcon\Db::FETCH_ASSOC,['kid'=>$id,'uid'=>$uid]);
+                $promo=$this->db->fetchOne("SELECT p.* FROM promo_vouchers p WHERE p.kuliner_id=:kid AND p.status='approved' AND p.starts_at<=NOW() AND p.ends_at>=NOW() AND p.quota>(SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AND NOT EXISTS (SELECT 1 FROM issued_vouchers v2 WHERE v2.promo_id=p.id AND v2.user_id=:uid) ORDER BY p.created_at ASC LIMIT 1 FOR UPDATE",Phalcon\Db::FETCH_ASSOC,['kid'=>$id,'uid'=>$uid]);
                 if ($promo) {
                     $code='RASA-'.strtoupper(bin2hex(random_bytes(5)));
                     $this->db->execute("INSERT INTO issued_vouchers (promo_id,kuliner_id,user_id,review_id,code,expires_at) VALUES (:pid,:kid,:uid,:rid,:code,:expires)",['pid'=>$promo['id'],'kid'=>$id,'uid'=>$uid,'rid'=>$reviewId,'code'=>$code,'expires'=>$promo['ends_at']]);
