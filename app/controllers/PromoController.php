@@ -29,8 +29,8 @@ class PromoController extends ControllerBase
             $title=trim((string)$this->request->getPost('title'));
             $type=(string)$this->request->getPost('discount_type');
             $value=(float)$this->request->getPost('discount_value');
-            $start=trim((string)$this->request->getPost('starts_at'));
-            $end=trim((string)$this->request->getPost('ends_at'));
+            $start=str_replace('T',' ',trim((string)$this->request->getPost('starts_at'))).':00';
+            $end=str_replace('T',' ',trim((string)$this->request->getPost('ends_at'))).':00';
             $quota=(int)$this->request->getPost('quota');
             $own=$this->db->fetchOne("SELECT id FROM kuliner WHERE id=:id AND owner_user_id=:uid AND status='approved'",Phalcon\\Db::FETCH_ASSOC,['id'=>$kid,'uid'=>$uid]);
             if (!hash_equals($_SESSION['csrf_promo'],$token)) $error='Sesi form tidak valid. Muat ulang halaman.';
