@@ -76,7 +76,9 @@ class AdminController extends ControllerBase
                             $this->db->commit();
                             try {
                                 $this->notifySeller($profile['email'], $profile['nama'], $newStatus, $reason);
-                                $message = $decision === 'approve' ? 'Seller berhasil disetujui dan email pemberitahuan telah dikirim.' : 'Pendaftaran ditolak dan email pemberitahuan telah dikirim.';
+                                $message = $decision === 'approve'
+                                    ? 'Seller berhasil disetujui. Server Gmail menerima email pemberitahuan untuk dikirim ke ' . $profile['email'] . '. Jika belum terlihat, periksa folder Spam/Promosi.'
+                                    : 'Pendaftaran ditolak. Server Gmail menerima email pemberitahuan untuk dikirim ke ' . $profile['email'] . '. Jika belum terlihat, periksa folder Spam/Promosi.';
                             } catch (\Throwable $mailError) {
                                 error_log('RasaKuliner seller decision email failed: ' . get_class($mailError) . ': ' . $mailError->getMessage());
                                 $message = 'Status Seller berhasil diperbarui, tetapi email gagal dikirim. Detail penyebab tercatat di log error PHP (RasaKuliner seller decision email failed). Periksa SMTP host, port, username, SMTP key, dan alamat sender yang sudah diverifikasi di Brevo.';
@@ -260,8 +262,8 @@ class AdminController extends ControllerBase
                     try {
                         $this->notifySeller($action['email'], $action['nama'], $newStatus, $reason);
                         $message = $decision === 'approve'
-                            ? 'Seller berhasil diterima. Akses Seller sudah aktif dan email keputusan telah dikirim ke pendaftar.'
-                            : 'Pendaftaran Seller ditolak dan email keputusan telah dikirim ke pendaftar.';
+                            ? 'Seller berhasil diterima dan akses Seller sudah aktif. Server Gmail menerima email keputusan untuk dikirim ke ' . $action['email'] . '. Jika belum terlihat, periksa folder Spam/Promosi.'
+                            : 'Pendaftaran Seller ditolak. Server Gmail menerima email keputusan untuk dikirim ke ' . $action['email'] . '. Jika belum terlihat, periksa folder Spam/Promosi.';
                     } catch (\Throwable $mailError) {
                         error_log('RasaKuliner email decision notification failed: ' . get_class($mailError) . ': ' . $mailError->getMessage());
                         $message = 'Status Seller berhasil diperbarui, tetapi email keputusan gagal dikirim. Periksa log error PHP untuk detail SMTP.';
