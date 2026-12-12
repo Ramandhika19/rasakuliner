@@ -364,7 +364,7 @@ class AdminController extends ControllerBase
                  WHERE p.seller_user_id=:uid ORDER BY (p.status='pending') DESC,p.created_at DESC",
                 Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
             );
-        } catch (\\Throwable $promoError) {
+        } catch (\Throwable $promoError) {
             error_log('RasaKuliner provider promo list unavailable: '.$promoError->getMessage());
             $error = 'Data promo belum tersedia. Pastikan database promo voucher sudah diimpor melalui phpMyAdmin.';
         }
