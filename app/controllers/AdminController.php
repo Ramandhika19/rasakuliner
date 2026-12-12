@@ -306,72 +306,115 @@ class AdminController extends ControllerBase
     public function providerProductsAction()
     {
         if (!$this->requireAdmin()) return;
-        $uid = (int)$this->dispatcher->getParam('id');
-        $provider = $this->db->fetchOne(
-            "SELECT u.id AS user_id,u.nama,u.email,sp.* FROM users u JOIN seller_profiles sp ON sp.user_id=u.id WHERE u.id=:id LIMIT 1",
-            Phalcon\Db::FETCH_OBJ, ['id'=>$uid]
-        );
-        if (!$provider) return $this->response->redirect('admin/provider');
 
-        if (empty($_SESSION['csrf_provider'])) $_SESSION['csrf_provider'] = bin2hex(random_bytes(32));
+        $params = $this->dispatcher->getParams();
+        $uid = isset($params['id']) ? (int)$params['id'] : (int)$this->dispatcher->getParam('id');
         $message = '';
         $error = '';
-        if ($this->request->isPost()) {
-            $token = (string)$this->request->getPost('csrf_token');
-            $promoId = (int)$this->request->getPost('promo_id');
-            $decision = (string)$this->request->getPost('decision');
-            $note = trim((string)$this->request->getPost('admin_note'));
-            if (!hash_equals($_SESSION['csrf_provider'], $token) || $promoId < 1 || !in_array($decision, ['approve','reject'], true)) {
-                $error = 'Permintaan verifikasi promo tidak valid. Muat ulang halaman.';
-            } else {
-                $status = $decision === 'approve' ? 'approved' : 'rejected';
-                $this->db->execute(
-                    "UPDATE promo_vouchers SET status=:status,admin_note=:note,reviewed_by=:admin,reviewed_at=NOW()
-                     WHERE id=:id AND seller_user_id=:uid AND status='pending'",
-                    ['status'=>$status,'note'=>$note,'admin'=>(int)$_SESSION['user_id'],'id'=>$promoId,'uid'=>$uid]
-                );
-                if ((int)$this->db->affectedRows() === 1) {
-                    $message = $decision === 'approve' ? 'Promo berhasil disetujui.' : 'Promo berhasil ditolak.';
+        $provider = null;
+        $foods = [];
+        $reviews = [];
+        $promos = [];
+
+        try {
+            $provider = $this->db->fetchOne(
+                "SELECT u.id AS user_id,u.nama,u.email,sp.nama_usaha,sp.jenis_usaha,sp.nomor_telepon,sp.alamat,sp.verification_status
+                 FROM users u INNER JOIN seller_profiles sp ON sp.user_id=u.id
+                 WHERE u.id=:id LIMIT 1",
+                Phalcon\Db::FETCH_OBJ, ['id'=>$uid]
+            );
+            if (!$provider) {
+                $this->flashSession->error('Provider tidak ditemukan. ID provider: ' . $uid);
+                return $this->response->redirect('admin/provider');
+            }
+
+            if (empty($_SESSION['csrf_provider'])) $_SESSION['csrf_provider'] = bin2hex(random_bytes(32));
+
+            if ($this->request->isPost()) {
+                $token = (string)$this->request->getPost('csrf_token');
+                $promoId = (int)$this->request->getPost('promo_id');
+                $decision = (string)$this->request->getPost('decision');
+                $note = trim((string)$this->request->getPost('admin_note'));
+                if (!hash_equals($_SESSION['csrf_provider'], $token) || $promoId < 1 || !in_array($decision, ['approve','reject'], true)) {
+                    $error = 'Permintaan verifikasi promo tidak valid. Muat ulang halaman.';
                 } else {
-                    $error = 'Promo tidak ditemukan, bukan milik provider ini, atau sudah diproses.';
+                    $status = $decision === 'approve' ? 'approved' : 'rejected';
+                    $this->db->execute(
+                        "UPDATE promo_vouchers SET status=:status,admin_note=:note,reviewed_by=:admin,reviewed_at=NOW()
+                         WHERE id=:id AND seller_user_id=:uid AND status='pending'",
+                        ['status'=>$status,'note'=>$note,'admin'=>(int)$_SESSION['user_id'],'id'=>$promoId,'uid'=>$uid]
+                    );
+                    if ((int)$this->db->affectedRows() === 1) {
+                        $message = $decision === 'approve' ? 'Promo berhasil disetujui.' : 'Promo berhasil ditolak.';
+                    } else {
+                        $error = 'Promo tidak ditemukan, bukan milik provider ini, atau sudah diproses.';
+                    }
                 }
             }
+
+            // Ambil daftar produk secara terpisah dari rating agar satu query gagal tidak mengosongkan seluruh halaman.
+            $foods = $this->db->fetchAll(
+                "SELECT k.id,k.nama,k.daerah,k.kategori,k.deskripsi,k.status,k.submitted_at,k.updated_at
+                 FROM kuliner k
+                 WHERE k.owner_user_id=:uid
+                 ORDER BY k.updated_at DESC,k.id DESC",
+                Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
+            );
+
+            try {
+                $reviews = $this->db->fetchAll(
+                    "SELECT r.id,r.kuliner_id,r.nama_pengunjung,r.rating,r.komentar,r.created_at,k.nama AS product_name
+                     FROM reviews r INNER JOIN kuliner k ON k.id=r.kuliner_id
+                     WHERE k.owner_user_id=:uid
+                     ORDER BY r.created_at DESC,r.id DESC LIMIT 200",
+                    Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
+                );
+                $ratings = $this->db->fetchAll(
+                    "SELECT k.id,COUNT(r.id) AS review_total,ROUND(AVG(r.rating),1) AS review_average
+                     FROM kuliner k LEFT JOIN reviews r ON r.kuliner_id=k.id
+                     WHERE k.owner_user_id=:uid GROUP BY k.id",
+                    Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
+                );
+                $ratingMap = [];
+                foreach ($ratings as $rating) $ratingMap[(int)$rating->id] = $rating;
+                foreach ($foods as $food) {
+                    $food->review_total = isset($ratingMap[(int)$food->id]) ? (int)$ratingMap[(int)$food->id]->review_total : 0;
+                    $food->review_average = isset($ratingMap[(int)$food->id]) ? $ratingMap[(int)$food->id]->review_average : null;
+                }
+            } catch (\Throwable $reviewError) {
+                error_log('RasaKuliner provider reviews query failed: '.$reviewError->getMessage());
+                foreach ($foods as $food) { $food->review_total = 0; $food->review_average = null; }
+                $error = 'Produk berhasil dimuat, tetapi data rating/ulasan gagal dibaca. Periksa log error PHP.';
+            }
+
+            try {
+                $promos = $this->db->fetchAll(
+                    "SELECT p.*,k.nama AS product_name,
+                            (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AS issued_count,
+                            (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id AND v.status='redeemed') AS redeemed_count
+                     FROM promo_vouchers p INNER JOIN kuliner k ON k.id=p.kuliner_id
+                     WHERE p.seller_user_id=:uid
+                     ORDER BY CASE WHEN p.status='pending' THEN 0 ELSE 1 END,p.created_at DESC",
+                    Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
+                );
+            } catch (\Throwable $promoError) {
+                error_log('RasaKuliner provider promo query failed: '.$promoError->getMessage());
+                $error = 'Produk berhasil dimuat, tetapi data promo belum tersedia. Pastikan SQL migration promo voucher sudah diimpor.';
+            }
+        } catch (\Throwable $providerError) {
+            error_log('RasaKuliner provider detail failed (user '.$uid.'): '.$providerError->getMessage());
+            $error = 'Gagal memuat detail provider. Periksa tabel/kolom database dan file log PHP. ID provider: '.$uid;
         }
 
         $this->view->provider = $provider;
-        $this->view->foods = $this->db->fetchAll(
-            "SELECT k.id,k.nama,k.daerah,k.kategori,k.deskripsi,k.status,k.submitted_at,k.updated_at,
-                    COUNT(DISTINCT r.id) AS review_total,ROUND(AVG(r.rating),1) AS review_average
-             FROM kuliner k LEFT JOIN reviews r ON r.kuliner_id=k.id
-             WHERE k.owner_user_id=:uid
-             GROUP BY k.id,k.nama,k.daerah,k.kategori,k.deskripsi,k.status,k.submitted_at,k.updated_at
-             ORDER BY k.updated_at DESC,k.id DESC",
-            Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
-        );
-        $this->view->reviews = $this->db->fetchAll(
-            "SELECT r.id,r.kuliner_id,r.nama_pengunjung,r.rating,r.komentar,r.created_at,k.nama AS product_name
-             FROM reviews r JOIN kuliner k ON k.id=r.kuliner_id
-             WHERE k.owner_user_id=:uid ORDER BY r.created_at DESC,r.id DESC LIMIT 200",
-            Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
-        );
-        $this->view->promos = [];
-        try {
-            $this->view->promos = $this->db->fetchAll(
-                "SELECT p.*,k.nama AS product_name,
-                        (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AS issued_count,
-                        (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id AND v.status='redeemed') AS redeemed_count
-                 FROM promo_vouchers p JOIN kuliner k ON k.id=p.kuliner_id
-                 WHERE p.seller_user_id=:uid ORDER BY (p.status='pending') DESC,p.created_at DESC",
-                Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
-            );
-        } catch (\Throwable $promoError) {
-            error_log('RasaKuliner provider promo list unavailable: '.$promoError->getMessage());
-            $error = 'Data promo belum tersedia. Pastikan database promo voucher sudah diimpor melalui phpMyAdmin.';
-        }
-        $this->view->csrfToken = $_SESSION['csrf_provider'];
+        $this->view->foods = $foods;
+        $this->view->reviews = $reviews;
+        $this->view->promos = $promos;
+        $this->view->csrfToken = isset($_SESSION['csrf_provider']) ? $_SESSION['csrf_provider'] : '';
         $this->view->message = $message;
         $this->view->error = $error;
         $this->view->title = 'Detail Provider — RasaKuliner';
+        $this->view->pick('admin/provider-products');
     }
 
     public function editFoodAction()
