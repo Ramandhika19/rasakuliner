@@ -1,0 +1,50 @@
+-- RasaKuliner: promo voucher dan klaim setelah rating
+-- Import file ini setelah backup database utama.
+CREATE TABLE IF NOT EXISTS promo_vouchers (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  seller_user_id INT UNSIGNED NOT NULL,
+  kuliner_id INT UNSIGNED NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  description TEXT NULL,
+  discount_type ENUM('percent','fixed') NOT NULL DEFAULT 'percent',
+  discount_value DECIMAL(12,2) NOT NULL,
+  starts_at DATETIME NOT NULL,
+  ends_at DATETIME NOT NULL,
+  quota INT UNSIGNED NOT NULL,
+  status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  admin_note TEXT NULL,
+  reviewed_by INT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_promo_seller (seller_user_id,status),
+  KEY idx_promo_product (kuliner_id,status,starts_at,ends_at),
+  CONSTRAINT fk_promo_seller FOREIGN KEY (seller_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_promo_kuliner FOREIGN KEY (kuliner_id) REFERENCES kuliner(id) ON DELETE CASCADE,
+  CONSTRAINT fk_promo_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS issued_vouchers (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  promo_id INT UNSIGNED NOT NULL,
+  kuliner_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  review_id INT UNSIGNED NOT NULL,
+  code VARCHAR(40) NOT NULL,
+  status ENUM('issued','redeemed','expired') NOT NULL DEFAULT 'issued',
+  issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  redeemed_at DATETIME NULL,
+  redeemed_by INT UNSIGNED NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_voucher_code (code),
+  UNIQUE KEY uq_voucher_promo_user (promo_id,user_id),
+  UNIQUE KEY uq_voucher_review (review_id),
+  KEY idx_voucher_seller_redeem (redeemed_by,status),
+  CONSTRAINT fk_voucher_promo FOREIGN KEY (promo_id) REFERENCES promo_vouchers(id) ON DELETE CASCADE,
+  CONSTRAINT fk_voucher_kuliner FOREIGN KEY (kuliner_id) REFERENCES kuliner(id) ON DELETE CASCADE,
+  CONSTRAINT fk_voucher_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_voucher_review FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE,
+  CONSTRAINT fk_voucher_redeemer FOREIGN KEY (redeemed_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
