@@ -81,7 +81,7 @@ class AdminController extends ControllerBase
                                     : 'Pendaftaran ditolak. Server Gmail menerima email pemberitahuan untuk dikirim ke ' . $profile['email'] . '. Jika belum terlihat, periksa folder Spam/Promosi.';
                             } catch (\Throwable $mailError) {
                                 error_log('RasaKuliner seller decision email failed: ' . get_class($mailError) . ': ' . $mailError->getMessage());
-                                $message = 'Status Seller berhasil diperbarui, tetapi email gagal dikirim. Detail penyebab tercatat di log error PHP (RasaKuliner seller decision email failed). Periksa SMTP host, port, username, SMTP key, dan alamat sender yang sudah diverifikasi di Brevo.';
+                                $message = 'Status Seller berhasil diperbarui, tetapi email gagal dikirim. Detail penyebab tercatat di log error PHP (RasaKuliner seller decision email failed). Periksa SMTP host, port, username, Google App Password, dan alamat Gmail pengirim.';
                             }
                         } catch (\Throwable $e) {
                             $this->db->rollback();
