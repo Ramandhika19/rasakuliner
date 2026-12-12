@@ -26,21 +26,21 @@ Alur pendaftaran:
 5. Admin memilih Accept atau Reject. Jika disetujui, status menjadi `verified` dan role Seller diberikan. Jika ditolak, alasan penolakan disimpan.
 6. Sistem mengirim email keputusan kepada pendaftar. Login Seller hanya berhasil jika status sudah `verified`.
 
-### Konfigurasi SMTP Brevo
+### Konfigurasi SMTP Gmail
 
-Aplikasi memakai SMTP Brevo melalui STARTTLS:
-- `host = smtp-relay.brevo.com`
-- `port = 587`
-- `username = SMTP login` yang ditampilkan pada halaman SMTP Brevo (bukan API key dan bukan otomatis alamat email).
-- `password = SMTP key` dari halaman SMTP Brevo (bukan API key).
-- `from_email = alamat sender yang sudah diverifikasi di Brevo`
+Aplikasi menggunakan Gmail SMTP melalui SSL:
+- `host = smtp.gmail.com`
+- `port = 465`
+- `username = alamat Gmail pengirim` (contoh: `caesarramandhika@gmail.com`)
+- `password = Google App Password 16 karakter` (bukan password login Gmail).
+- `from_email = alamat Gmail pengirim yang sama dengan username`
 - `from_name = RasaKuliner`
-- `admin_email = alamat email admin`
+- `admin_email = alamat Gmail admin penerima notifikasi`
 - `app_url = http://localhost/rasakuliner/public` (sesuaikan domain).
 
-Password dapat dibaca dari environment variable `RASAKULINER_SMTP_PASSWORD`; jika tidak tersedia, aplikasi memakai nilai `password` pada `app/config/config.ini`. Jangan pernah mengunggah SMTP key ke GitHub. Jika mengisi password pada config lokal, pastikan file tersebut tidak ikut dikomit. Aktifkan ekstensi PHP OpenSSL karena port 587 memerlukan STARTTLS.
+Password dibaca dari environment variable `RASAKULINER_SMTP_PASSWORD`; jika tidak tersedia, aplikasi memakai nilai `password` pada `app/config/config.ini`. Jangan unggah App Password ke GitHub. Aktifkan 2-Step Verification pada akun Google, lalu buat App Password dari pengaturan keamanan akun Google. Jika menu App Password tidak tersedia, periksa kebijakan akun Google/Workspace.
 
-Jika email gagal, periksa log error PHP/Apache. Error SMTP mencantumkan tahap yang gagal (koneksi, TLS, autentikasi, sender, atau penerima). Pastikan SMTP key dibuat di bagian SMTP Brevo, bukan di bagian API Keys, dan sender sudah diverifikasi.
+Gmail pengirim pada contoh konfigurasi adalah `caesarramandhika@gmail.com`; notifikasi admin tetap dikirim ke `rasanasional3d4@gmail.com`. Pastikan akun Gmail pengirim dapat mengirim email dan App Password benar. Periksa log error PHP/Apache jika pengiriman gagal.
 
 ### Menyiapkan akun admin
 Hanya akun dengan email `caesarramandhika@gmail.com` yang dapat membuka panel verifikasi dan memproses pendaftaran Seller. Buat akun admin satu kali dengan email tersebut melalui phpMyAdmin/SQL. Buat hash password dari terminal PHP terlebih dahulu:
