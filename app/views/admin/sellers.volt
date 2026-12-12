@@ -55,6 +55,7 @@
     <nav class="seller-links" aria-label="Navigasi administrasi">
       <a href="{{ url('admin/provider') }}">Kelola Provider / Pemilik Usaha <span aria-hidden="true">&nbsp;→</span></a>
       <a href="{{ url('admin/kuliner') }}">Verifikasi Kuliner Mitra <span aria-hidden="true">&nbsp;→</span></a>
+      <a href="{{ url('admin/promo') }}">Verifikasi Promo Voucher <span aria-hidden="true">&nbsp;→</span></a>
     </nav>
   </section>
   {% if message %}<div class="seller-alert" role="status">{{ message|e }}</div>{% endif %}
