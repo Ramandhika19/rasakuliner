@@ -1,12 +1,13 @@
 {% extends 'layouts/main.volt' %}
 {% block content %}
 <main class="container" style="max-width:1120px;margin:38px auto;padding:0 18px">
+ {% if error %}<div class="peta-alert" style="margin-bottom:16px">{{ error|e }}</div>{% endif %}
+ {% if provider %}
  <div class="section-head">
   <div><span class="eyebrow">Panel Administrator · Detail Provider</span><h1>{{ provider.nama_usaha|e }}</h1><p>Pemilik: {{ provider.nama|e }} · {{ provider.email|e }}</p><p>{{ provider.jenis_usaha|default('Jenis usaha belum diisi')|e }} · {{ provider.alamat|default('Alamat belum diisi')|e }}</p></div>
   <a class="outline-button" href="{{ url('admin/provider') }}">← Semua Provider</a>
  </div>
  {% if message %}<div class="review-success">{{ message|e }}</div>{% endif %}
- {% if error %}<div class="peta-alert">{{ error|e }}</div>{% endif %}
  <nav style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0">
   <a class="outline-button" href="#produk-provider">Produk</a><a class="outline-button" href="#promo-provider">Promo Voucher</a><a class="outline-button" href="#ulasan-provider">Rating &amp; Ulasan</a>
   <a class="outline-button" href="{{ url('admin/kuliner') }}">Pengajuan Produk Baru</a><a class="outline-button" href="{{ url('admin/seller') }}">Verifikasi Seller</a>
@@ -56,5 +57,6 @@
   </article>
   {% else %}<p class="muted">Belum ada rating atau ulasan untuk produk provider ini.</p>{% endfor %}
  </section>
+ {% else %}<section class="review-card" style="padding:24px;margin:20px 0"><h2>Detail provider belum dapat dimuat</h2><p>Periksa pesan error di atas dan log PHP.</p><a class="button" href="{{ url('admin/provider') }}">Kembali ke daftar provider</a></section>{% endif %}
 </main>
 {% endblock %}
