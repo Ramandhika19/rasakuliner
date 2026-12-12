@@ -309,7 +309,7 @@ class AdminController extends ControllerBase
         $uid = (int)$this->dispatcher->getParam('id');
         $provider = $this->db->fetchOne(
             "SELECT u.id AS user_id,u.nama,u.email,sp.* FROM users u JOIN seller_profiles sp ON sp.user_id=u.id WHERE u.id=:id LIMIT 1",
-            Phalcon\\Db::FETCH_OBJ, ['id'=>$uid]
+            Phalcon\Db::FETCH_OBJ, ['id'=>$uid]
         );
         if (!$provider) return $this->response->redirect('admin/provider');
 
@@ -346,13 +346,13 @@ class AdminController extends ControllerBase
              WHERE k.owner_user_id=:uid
              GROUP BY k.id,k.nama,k.daerah,k.kategori,k.deskripsi,k.status,k.submitted_at,k.updated_at
              ORDER BY k.updated_at DESC,k.id DESC",
-            Phalcon\\Db::FETCH_OBJ, ['uid'=>$uid]
+            Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
         );
         $this->view->reviews = $this->db->fetchAll(
             "SELECT r.id,r.kuliner_id,r.nama_pengunjung,r.rating,r.komentar,r.created_at,k.nama AS product_name
              FROM reviews r JOIN kuliner k ON k.id=r.kuliner_id
              WHERE k.owner_user_id=:uid ORDER BY r.created_at DESC,r.id DESC LIMIT 200",
-            Phalcon\\Db::FETCH_OBJ, ['uid'=>$uid]
+            Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
         );
         $this->view->promos = $this->db->fetchAll(
             "SELECT p.*,k.nama AS product_name,
@@ -360,7 +360,7 @@ class AdminController extends ControllerBase
                     (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id AND v.status='redeemed') AS redeemed_count
              FROM promo_vouchers p JOIN kuliner k ON k.id=p.kuliner_id
              WHERE p.seller_user_id=:uid ORDER BY (p.status='pending') DESC,p.created_at DESC",
-            Phalcon\\Db::FETCH_OBJ, ['uid'=>$uid]
+            Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
         );
         $this->view->csrfToken = $_SESSION['csrf_provider'];
         $this->view->message = $message;
