@@ -98,7 +98,7 @@ class SmtpMailer
             $this->expect($socket, [250]);
             try {
                 $this->command($socket, 'QUIT', [221]);
-            } catch (\\Throwable $quitError) {
+            } catch (\Throwable $quitError) {
                 error_log('RasaKuliner SMTP QUIT warning: ' . $quitError->getMessage());
             }
         } finally {
