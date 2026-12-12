@@ -354,14 +354,20 @@ class AdminController extends ControllerBase
              WHERE k.owner_user_id=:uid ORDER BY r.created_at DESC,r.id DESC LIMIT 200",
             Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
         );
-        $this->view->promos = $this->db->fetchAll(
-            "SELECT p.*,k.nama AS product_name,
-                    (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AS issued_count,
-                    (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id AND v.status='redeemed') AS redeemed_count
-             FROM promo_vouchers p JOIN kuliner k ON k.id=p.kuliner_id
-             WHERE p.seller_user_id=:uid ORDER BY (p.status='pending') DESC,p.created_at DESC",
-            Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
-        );
+        $this->view->promos = [];
+        try {
+            $this->view->promos = $this->db->fetchAll(
+                "SELECT p.*,k.nama AS product_name,
+                        (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AS issued_count,
+                        (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id AND v.status='redeemed') AS redeemed_count
+                 FROM promo_vouchers p JOIN kuliner k ON k.id=p.kuliner_id
+                 WHERE p.seller_user_id=:uid ORDER BY (p.status='pending') DESC,p.created_at DESC",
+                Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
+            );
+        } catch (\\Throwable $promoError) {
+            error_log('RasaKuliner provider promo list unavailable: '.$promoError->getMessage());
+            $error = 'Data promo belum tersedia. Pastikan database promo voucher sudah diimpor melalui phpMyAdmin.';
+        }
         $this->view->csrfToken = $_SESSION['csrf_provider'];
         $this->view->message = $message;
         $this->view->error = $error;
