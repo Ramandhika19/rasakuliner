@@ -86,3 +86,14 @@ Setelah itu admin bisa login melalui halaman Login Seller yang sama; sistem akan
 Backup database terlebih dahulu. Untuk database lama, jalankan `database/migrations/20261116_kuliner_single_location_reviews.sql` melalui phpMyAdmin. Migration menghapus relasi lokasi pada review dan tabel `lokasi_kuliner`; alamat serta koordinat utama tetap dipertahankan di tabel `kuliner`.
 
 Untuk instalasi baru, import `database/rasakuliner.sql` versi terbaru.
+
+## Promo voucher setelah rating
+
+1. Import `database/migrations/20261212_promo_vouchers.sql` melalui phpMyAdmin setelah backup database.
+2. Seller terverifikasi membuka `/seller/promo`, memilih produk yang sudah disetujui, lalu mengajukan diskon (persentase atau nominal), periode, dan kuota.
+3. Admin membuka `/admin/promo` untuk menyetujui atau menolak promo. Hanya promo yang disetujui dan sedang berlaku yang tampil di detail produk.
+4. User memberikan rating dan ulasan pertama pada produk. Jika tersedia promo aktif, sistem menerbitkan satu kode voucher unik untuk user tersebut pada promo itu. Mengubah review yang sudah ada tidak menerbitkan voucher baru.
+5. Kode dan QR tampil di bagian ulasan pada detail produk. Seller membuka `/seller/voucher/redeem` untuk memindai QR atau memasukkan kode, lalu menandai voucher sudah digunakan. Validasi hanya berlaku untuk produk milik Seller tersebut dan satu kali pakai.
+6. Pastikan library QR code dan pemindai QR dapat dimuat dari CDN saat halaman dibuka. Jika kamera tidak tersedia/diizinkan, Seller tetap bisa memasukkan kode secara manual.
+
+Catatan: Voucher hanya diterbitkan untuk rating pertama setelah migration dipasang; review lama tidak otomatis memperoleh voucher. Import migration sebelum menguji alur promo.
