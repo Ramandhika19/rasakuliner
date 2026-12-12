@@ -19,18 +19,25 @@ class SmtpMailer
         $host = isset($cfg->host) ? trim((string)$cfg->host) : '';
         $port = isset($cfg->port) ? (int)$cfg->port : 587;
         $username = isset($cfg->username) ? trim((string)$cfg->username) : '';
-        $password = isset($cfg->password) ? preg_replace('/\\s+/', '', (string)$cfg->password) : '';
+        $password = getenv('RASAKULINER_SMTP_PASSWORD');
+        if ($password === false || trim($password) === '') {
+            $password = isset($cfg->password) ? (string)$cfg->password : '';
+        }
+        $password = preg_replace('/\\s+/', '', (string)$password);
         $from = isset($cfg->from_email) ? trim((string)$cfg->from_email) : $username;
         $fromName = isset($cfg->from_name) ? trim((string)$cfg->from_name) : 'RasaKuliner';
 
         if ($host === '' || $username === '' || $password === '' || $from === '') {
-            throw new Exception('Konfigurasi SMTP belum lengkap. Periksa bagian [mailer] pada config.ini.');
+            throw new Exception('Konfigurasi SMTP belum lengkap. Isi RASAKULINER_SMTP_PASSWORD pada environment server dan periksa bagian [mailer] di config.ini.');
         }
         if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
             throw new Exception('Alamat email penerima atau pengirim tidak valid.');
         }
         if (!in_array($port, [465, 587], true)) {
             throw new Exception('Port SMTP harus menggunakan 465 (SSL) atau 587 (STARTTLS).');
+        }
+        if ($port === 587 && !extension_loaded('openssl')) {
+            throw new Exception('Ekstensi OpenSSL PHP belum aktif; STARTTLS pada port 587 tidak dapat digunakan.');
         }
         if (preg_match('/[\\r\\n]/', $to . $from . $fromName . $subject)) {
             throw new Exception('Header email mengandung karakter yang tidak valid.');
