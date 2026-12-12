@@ -307,16 +307,65 @@ class AdminController extends ControllerBase
     {
         if (!$this->requireAdmin()) return;
         $uid = (int)$this->dispatcher->getParam('id');
-        $this->view->provider = $this->db->fetchOne(
+        $provider = $this->db->fetchOne(
             "SELECT u.id AS user_id,u.nama,u.email,sp.* FROM users u JOIN seller_profiles sp ON sp.user_id=u.id WHERE u.id=:id LIMIT 1",
-            Phalcon\Db::FETCH_OBJ, ['id'=>$uid]
+            Phalcon\\Db::FETCH_OBJ, ['id'=>$uid]
         );
-        if (!$this->view->provider) return $this->response->redirect('admin/provider');
+        if (!$provider) return $this->response->redirect('admin/provider');
+
+        if (empty($_SESSION['csrf_provider'])) $_SESSION['csrf_provider'] = bin2hex(random_bytes(32));
+        $message = '';
+        $error = '';
+        if ($this->request->isPost()) {
+            $token = (string)$this->request->getPost('csrf_token');
+            $promoId = (int)$this->request->getPost('promo_id');
+            $decision = (string)$this->request->getPost('decision');
+            $note = trim((string)$this->request->getPost('admin_note'));
+            if (!hash_equals($_SESSION['csrf_provider'], $token) || $promoId < 1 || !in_array($decision, ['approve','reject'], true)) {
+                $error = 'Permintaan verifikasi promo tidak valid. Muat ulang halaman.';
+            } else {
+                $status = $decision === 'approve' ? 'approved' : 'rejected';
+                $this->db->execute(
+                    "UPDATE promo_vouchers SET status=:status,admin_note=:note,reviewed_by=:admin,reviewed_at=NOW()
+                     WHERE id=:id AND seller_user_id=:uid AND status='pending'",
+                    ['status'=>$status,'note'=>$note,'admin'=>(int)$_SESSION['user_id'],'id'=>$promoId,'uid'=>$uid]
+                );
+                if ((int)$this->db->affectedRows() === 1) {
+                    $message = $decision === 'approve' ? 'Promo berhasil disetujui.' : 'Promo berhasil ditolak.';
+                } else {
+                    $error = 'Promo tidak ditemukan, bukan milik provider ini, atau sudah diproses.';
+                }
+            }
+        }
+
+        $this->view->provider = $provider;
         $this->view->foods = $this->db->fetchAll(
-            "SELECT id,nama,daerah,kategori,status,submitted_at,updated_at FROM kuliner WHERE owner_user_id=:uid ORDER BY updated_at DESC,id DESC",
-            Phalcon\Db::FETCH_OBJ, ['uid'=>$uid]
+            "SELECT k.id,k.nama,k.daerah,k.kategori,k.deskripsi,k.status,k.submitted_at,k.updated_at,
+                    COUNT(DISTINCT r.id) AS review_total,ROUND(AVG(r.rating),1) AS review_average
+             FROM kuliner k LEFT JOIN reviews r ON r.kuliner_id=k.id
+             WHERE k.owner_user_id=:uid
+             GROUP BY k.id,k.nama,k.daerah,k.kategori,k.deskripsi,k.status,k.submitted_at,k.updated_at
+             ORDER BY k.updated_at DESC,k.id DESC",
+            Phalcon\\Db::FETCH_OBJ, ['uid'=>$uid]
         );
-        $this->view->title = 'Produk Provider — RasaKuliner';
+        $this->view->reviews = $this->db->fetchAll(
+            "SELECT r.id,r.kuliner_id,r.nama_pengunjung,r.rating,r.komentar,r.created_at,k.nama AS product_name
+             FROM reviews r JOIN kuliner k ON k.id=r.kuliner_id
+             WHERE k.owner_user_id=:uid ORDER BY r.created_at DESC,r.id DESC LIMIT 200",
+            Phalcon\\Db::FETCH_OBJ, ['uid'=>$uid]
+        );
+        $this->view->promos = $this->db->fetchAll(
+            "SELECT p.*,k.nama AS product_name,
+                    (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id) AS issued_count,
+                    (SELECT COUNT(*) FROM issued_vouchers v WHERE v.promo_id=p.id AND v.status='redeemed') AS redeemed_count
+             FROM promo_vouchers p JOIN kuliner k ON k.id=p.kuliner_id
+             WHERE p.seller_user_id=:uid ORDER BY (p.status='pending') DESC,p.created_at DESC",
+            Phalcon\\Db::FETCH_OBJ, ['uid'=>$uid]
+        );
+        $this->view->csrfToken = $_SESSION['csrf_provider'];
+        $this->view->message = $message;
+        $this->view->error = $error;
+        $this->view->title = 'Detail Provider — RasaKuliner';
     }
 
     public function editFoodAction()
