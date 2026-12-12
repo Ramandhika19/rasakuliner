@@ -93,8 +93,14 @@ class SmtpMailer
             $message = implode("\r\n", $headers) . "\r\n\r\n" . $body;
             $message = preg_replace('/(^|\\r\\n)\\./', '$1..', $message);
             $this->writeAll($socket, $message . "\r\n.\r\n");
+            // Respons 250 setelah DATA berarti server sudah menerima email.
+            // Jangan laporkan email gagal hanya karena koneksi terputus saat QUIT.
             $this->expect($socket, [250]);
-            $this->command($socket, 'QUIT', [221]);
+            try {
+                $this->command($socket, 'QUIT', [221]);
+            } catch (\\Throwable $quitError) {
+                error_log('RasaKuliner SMTP QUIT warning: ' . $quitError->getMessage());
+            }
         } finally {
             fclose($socket);
         }
