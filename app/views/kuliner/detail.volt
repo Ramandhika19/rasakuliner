@@ -36,7 +36,7 @@
   <div class="section-head"><div><span class="eyebrow">Hadiah untuk pengunjung</span><h2>Promo spesial untukmu</h2><p>Berikan rating dan ulasan pertama untuk mendapatkan voucher. Satu voucher per pengguna untuk setiap promo.</p></div></div>
   <div class="food-grid three">
   {% for promo in activePromos %}
-   <article class="food-card"><div class="food-info"><span class="tag">VOUCHER RATING</span><h3>{{ promo.title|e }}</h3><p><strong>{% if promo.discount_type == 'percent' %}{{ promo.discount_value }}%{% else %}Rp {{ promo.discount_value|number_format(0, ',', '.') }}{% endif %} OFF</strong></p><small>Berlaku sampai {{ promo.ends_at|e }} · Kuota tersisa {{ promo.quota - promo.issued_count }}</small></div></article>
+   <article class="food-card"><div class="food-info"><span class="tag">VOUCHER RATING</span><h3>{{ promo.title|e }}</h3><p><strong>{% if promo.discount_type == 'percent' %}{{ promo.discount_value }}%{% else %}Rp {{ promo.discount_value, 0, ',', '.') }}{% endif %} OFF</strong></p><small>Berlaku sampai {{ promo.ends_at|e }} · Kuota tersisa {{ promo.quota - promo.issued_count }}</small></div></article>
   {% endfor %}
   </div>
  </section>
@@ -80,7 +80,7 @@
   {% if isUser and myVouchers|length > 0 %}
   <div class="review-composer"><div class="review-composer-heading"><span class="eyebrow">Voucher kamu</span><h3>Voucher hasil rating</h3><p>Tunjukkan QR atau kode ini kepada Seller saat datang ke lokasi usaha.</p></div>
    {% for voucher in myVouchers %}
-    <div class="review-card"><div><strong>{{ voucher.title|e }}</strong><span class="review-stars">{% if voucher.discount_type == 'percent' %}{{ voucher.discount_value }}%{% else %}Rp {{ voucher.discount_value|number_format(0, ',', '.') }}{% endif %} OFF</span></div><p>Kode: <strong>{{ voucher.code|e }}</strong> · Status: {{ voucher.status|capitalize|e }}</p><small>Berlaku sampai {{ voucher.expires_at|e }}</small><div class="voucher-qr" data-voucher-code="{{ voucher.code|e }}" style="width:150px;height:150px;margin-top:12px"></div></div>
+    <div class="review-card"><div><strong>{{ voucher.title|e }}</strong><span class="review-stars">{% if voucher.discount_type == 'percent' %}{{ voucher.discount_value }}%{% else %}Rp {{ voucher.discount_value, 0, ',', '.') }}{% endif %} OFF</span></div><p>Kode: <strong>{{ voucher.code|e }}</strong> · Status: {{ voucher.status|capitalize|e }}</p><small>Berlaku sampai {{ voucher.expires_at|e }}</small><div class="voucher-qr" data-voucher-code="{{ voucher.code|e }}" style="width:150px;height:150px;margin-top:12px"></div></div>
    {% endfor %}
   </div>
   {% endif %}
