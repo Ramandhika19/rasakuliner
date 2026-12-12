@@ -31,7 +31,7 @@
   <article class="review-card" style="margin:12px 0;padding:18px">
    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="margin:0">{{ promo.title|e }}</h3><span class="status-pill {{ promo.status }}">{{ promo.status|capitalize }}</span></div>
    <p><b>Produk:</b> {{ promo.product_name|e }}</p>
-   <p><b>Diskon:</b> {% if promo.discount_type=='percent' %}{{ promo.discount_value }}%{% else %}Rp {{ number_format(promo.discount_value, 0, ',', '.') }}{% endif %} · <b>Kuota:</b> {{ promo.quota }}</p>
+   <p><b>Diskon:</b> {% if promo.discount_type=='percent' %}{{ promo.discount_value }}%{% else %}Rp {{ promo.discount_value }}{% endif %} · <b>Kuota:</b> {{ promo.quota }}</p>
    <p><b>Periode:</b> {{ promo.starts_at|e }} sampai {{ promo.ends_at|e }}</p>
    <p><b>Voucher diterbitkan:</b> {{ promo.issued_count }} · <b>Digunakan:</b> {{ promo.redeemed_count }}</p>
    {% if promo.admin_note %}<p><b>Catatan admin:</b> {{ promo.admin_note|e }}</p>{% endif %}
