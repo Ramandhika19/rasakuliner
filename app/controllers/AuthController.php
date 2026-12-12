@@ -37,7 +37,7 @@ class AuthController extends ControllerBase
                             $applicantHtml = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:32px 12px;background:#f5f6f0;font-family:Arial,sans-serif;color:#1b2a22"><div style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #dde3d8;border-radius:20px;overflow:hidden"><header style="background:#17402f;padding:28px 34px;color:#fff"><b style="color:#f0a81d;letter-spacing:2px">✿ RASAKULINER</b><div style="font-size:12px;color:#d4e3d9;margin-top:7px">Merawat rasa, menjaga cerita.</div></header><main style="padding:34px"><div style="font-size:12px;color:#b87800;font-weight:bold;letter-spacing:1px">PENDAFTARAN DITERIMA</div><h1 style="font-size:27px;color:#17402f;margin:10px 0">Terima kasih sudah bergabung!</h1><p style="line-height:1.7;color:#5b6b62">Halo ' . $safeName . ', pendaftaran usaha kamu sudah kami terima.</p><div style="background:#f5f6f0;border-radius:12px;padding:18px;margin:20px 0"><div style="font-size:12px;color:#b87800;font-weight:bold">USAHA YANG DIDAFTARKAN</div><div style="font-size:19px;font-weight:bold;color:#17402f;margin-top:6px">' . $safeBusiness . '</div><span style="display:inline-block;margin-top:12px;padding:6px 11px;border-radius:30px;background:#fdf0cd;color:#80520b;font-size:12px;font-weight:bold">● MENUNGGU VERIFIKASI</span></div><p style="line-height:1.7;color:#5b6b62">Tim RasaKuliner sedang memeriksa informasi usaha yang kamu kirimkan. Kamu akan menerima email lagi setelah ada keputusan. Selama proses ini, akses Seller belum aktif.</p><footer style="border-top:1px solid #dde3d8;margin-top:28px;padding-top:18px;color:#758279;font-size:12px">Email otomatis dari RasaKuliner. Mohon tidak membalas email ini.</footer></main></div></body></html>';
                             $applicantMailer = new SmtpMailer($this->config->mailer);
                             $applicantMailer->send($email, 'Pendaftaran Seller RasaKuliner sedang ditinjau', $applicantHtml);
-                        } catch (\\Throwable $mailError) {
+                        } catch (\Throwable $mailError) {
                             error_log('RasaKuliner applicant registration email failed: ' . $mailError->getMessage());
                         }
                         $adminEmail = isset($this->config->mailer->admin_email) ? trim((string)$this->config->mailer->admin_email) : '';
@@ -71,7 +71,7 @@ class AuthController extends ControllerBase
                                 $mailer = new SmtpMailer($this->config->mailer);
                                 $mailer->send($adminEmail, 'Konfirmasi Seller baru - RasaKuliner', $adminHtml);
                                 $adminNotificationSent = true;
-                            } catch (\\Throwable $mailError) {
+                            } catch (\Throwable $mailError) {
                                 error_log('RasaKuliner admin registration notification failed: ' . $mailError->getMessage());
                                 $adminNotificationSent = false;
                             }
